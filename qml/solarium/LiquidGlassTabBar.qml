@@ -53,16 +53,22 @@ Item {
 
     readonly property real activeThreshold: Math.max(0.025, Math.max(1, root.count - 1) * 0.025)
     readonly property bool active: root.holdingBlob || Math.abs(v.value - v.target) > root.activeThreshold
+    readonly property real liftOutsetY: Math.min(14.0, root.innerH * 0.30)
+    readonly property real liftOutsetX: Math.min(18.0, Math.max(10.0, root.innerH * 0.36))
+    readonly property real targetScaleX: (root.lensW + liftOutsetX) / Math.max(1.0, root.lensW)
+    readonly property real targetScaleY: (root.innerH + liftOutsetY) / Math.max(1.0, root.innerH)
+    readonly property real lensGlowRadius: Math.max(root.lensW * targetScaleX, root.innerH * targetScaleY) * 0.72
+
     Spring { id: p; damping: 1.0; stiffness: 1000; target: root.active ? 1.0 : 0.0 }
     Spring { id: glowP; damping: 0.5; stiffness: 300; target: root.holdingBlob ? 1.0 : 0.0 }
-    Spring { id: sx; damping: 0.6; stiffness: 250; Component.onCompleted: snap(1.0); target: root.active ? 78.0 / 56.0 : 1.0 }
-    Spring { id: sy; damping: 0.7; stiffness: 250; Component.onCompleted: snap(1.0); target: root.active ? 78.0 / 56.0 : 1.0 }
+    Spring { id: sx; damping: 0.6; stiffness: 250; Component.onCompleted: snap(1.0); target: root.active ? root.targetScaleX : 1.0 }
+    Spring { id: sy; damping: 0.7; stiffness: 250; Component.onCompleted: snap(1.0); target: root.active ? root.targetScaleY : 1.0 }
     Spring { id: vel; damping: 0.5; stiffness: 300; target: v.velocity }
     Spring { id: pan; damping: 1.0; stiffness: 300 }
 
     readonly property bool animating: root.holdingBlob || v.running || p.running || glowP.running || sx.running || sy.running || vel.running || pan.running
     readonly property real panFrac: Math.max(-1, Math.min(1, pan.value / Math.max(1, width)))
-    readonly property real shift: 4.0 * Math.sign(panFrac) * (1.0 - Math.pow(1.0 - Math.abs(panFrac), 2))
+    readonly property real shift: Math.min(4.0, root.barPadding) * Math.sign(panFrac) * (1.0 - Math.pow(1.0 - Math.abs(panFrac), 2))
     readonly property color containerColor: dark
         ? Qt.rgba(0.07, 0.07, 0.08, 0.30 + 0.16 * glassAppearance)
         : Qt.rgba(0.98, 0.98, 0.99, 0.34 + 0.16 * glassAppearance)
@@ -110,6 +116,7 @@ Item {
             saturationOverride: 1.5
             surfaceColor: root.containerColor
             pressProgress: glowP.value
+            pressGlowRadius: root.lensGlowRadius
             touchPoint: Qt.vector2d(root.barPadding + v.value * root.slotStep + root.lensW * 0.5, height * 0.5)
         }
 
@@ -174,6 +181,7 @@ Item {
             surfaceColor: root.containerColor
             highlightAlpha: p.value
             pressProgress: glowP.value
+            pressGlowRadius: root.lensGlowRadius
             touchPoint: Qt.vector2d(v.value * root.slotStep + root.lensW * 0.5, height * 0.5)
         }
 
@@ -186,7 +194,7 @@ Item {
                 width: root.tabWidth
                 height: root.innerH
                 x: tintedSlot.index * root.slotStep
-                scale: 1.0 + 0.2 * p.value
+                scale: 1.0 + 0.14 * p.value
 
                 Loader {
                     id: tintedLoader
@@ -205,7 +213,11 @@ Item {
 
     Item {
         id: blob
-        x: root.barPadding + v.value * root.slotStep + root.shift
+        readonly property real maxOverhangX: root.liftOutsetX * 0.5
+        readonly property real rawX: root.barPadding + v.value * root.slotStep + root.shift
+        readonly property real minX: root.barPadding - maxOverhangX * p.value
+        readonly property real maxX: root.width - root.barPadding - root.lensW + maxOverhangX * p.value
+        x: Math.max(minX, Math.min(maxX, rawX))
         y: root.barPadding
         width: root.lensW
         height: root.innerH
@@ -214,8 +226,10 @@ Item {
         visible: root.count > 0 && root.tabDelegate !== null && opacity > 0.01
 
         readonly property real s: vel.value / 10.0
-        readonly property real curScaleX: sx.value / (1.0 - Math.max(-0.2, Math.min(0.2, s * 0.75)))
-        readonly property real curScaleY: sy.value * (1.0 - Math.max(-0.2, Math.min(0.2, s * 0.25)))
+        readonly property real velScaleX: 1.0 / (1.0 - Math.max(-0.14, Math.min(0.14, s * 0.6)))
+        readonly property real velScaleY: 1.0 - Math.max(-0.14, Math.min(0.14, s * 0.25))
+        readonly property real curScaleX: sx.value * velScaleX
+        readonly property real curScaleY: sy.value * velScaleY
 
         transform: Scale {
             origin.x: blob.width * 0.5

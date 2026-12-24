@@ -66,6 +66,7 @@ Item {
     property real highlightWidth: 0.5
     property real innerShadowAlpha: 0.0
     property real innerShadowRadius: 8.0
+    property real pressGlowRadius: 0.0
     property bool depthEffect: false
     property bool offscreen: false
 
@@ -303,6 +304,7 @@ Item {
         property real inner: root.innerShadowAlpha
         property real innerRadius: root.innerShadowRadius
         property real press: root.pressProgress
+        property real pressGlowRadius: root.pressGlowRadius
         property real body: root.body
     }
 }

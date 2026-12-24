@@ -37,6 +37,7 @@ layout(std140, binding = 0) uniform buf {
     float inner;
     float innerRadius;
     float press;
+    float pressGlowRadius;
     float body;
 };
 
@@ -181,9 +182,9 @@ void main() {
     }
 
     if (press > 0.001) {
-        float rad = min(shapeSize.x, shapeSize.y) * 1.5;
-        float glow = smoothstep(rad, rad * 0.5, distance(p, touch));
-        c.rgb += press * (0.08 + 0.15 * glow);
+        float rad = pressGlowRadius > 0.5 ? pressGlowRadius : min(shapeSize.x, shapeSize.y) * 1.5;
+        float glow = smoothstep(rad, rad * 0.35, distance(p, touch));
+        c.rgb += press * (0.08 + 0.16 * glow);
     }
 
     if (inner > 0.001 && innerRadius > 0.05) {

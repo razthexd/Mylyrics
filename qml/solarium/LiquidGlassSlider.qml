@@ -177,7 +177,6 @@ Item {
         preventStealing: dragging
         cursorShape: Qt.PointingHandCursor
 
-        readonly property bool isAndroid: Qt.platform.os === "android"
         property bool held: false
         property bool dragging: false
         property bool verticalRejected: false
@@ -187,13 +186,6 @@ Item {
 
         onPressed: function (mouse) {
             const lx = mouse.x - 8
-            if (isAndroid) {
-                const thumbCx = thumb.x + thumb.width * 0.5
-                if (Math.abs(lx - thumbCx) > thumb.width * 0.5 + 14) {
-                    mouse.accepted = false
-                    return
-                }
-            }
             held = true
             dragging = false
             verticalRejected = false
@@ -217,7 +209,10 @@ Item {
                 }
                 if (Math.abs(dxTotal) > 3 && Math.abs(dxTotal) >= Math.abs(dyTotal)) {
                     dragging = true
+                    const next = Math.max(0, Math.min(1, lx / Math.max(1, root.width)))
                     lastX = lx
+                    root.fraction = next
+                    root.moved(next)
                 }
                 return
             }
@@ -234,7 +229,7 @@ Item {
                 dragging = false
                 return
             }
-            if (!isAndroid && !dragging) {
+            if (!dragging) {
                 const lx = mouse.x - 8
                 const next = Math.max(0, Math.min(1, lx / Math.max(1, root.width)))
                 root.fraction = next
