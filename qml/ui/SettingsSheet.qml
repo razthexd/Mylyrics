@@ -874,9 +874,30 @@ SheetView {
                 glassAppearance: appSettings.glassAppearance
                 cornerRadius: 22
                 capturePad: 18
-                pressScaleAmount: 0.04
-                pressTranslateAmount: 6.0
-                pressGrowPx: 6.0
+                pressScaleAmount: 0.06
+                pressTranslateAmount: 8.0
+                pressGrowPx: 8.0
+                pressGlowRadius: Math.max(width, height) * 0.65
+            }
+
+            PointHandler {
+                id: searchTouch
+                onActiveChanged: {
+                    if (!root.liquidGlass) return
+                    if (active) {
+                        const pt = point.position
+                        const g = searchBarBox.mapToItem(root, pt.x, pt.y)
+                        searchBarGlass.beginPress(g.x, g.y, pt.x, pt.y)
+                    } else {
+                        searchBarGlass.endPress()
+                    }
+                }
+                onPointChanged: {
+                    if (!active || !root.liquidGlass) return
+                    const pt = point.position
+                    const g = searchBarBox.mapToItem(root, pt.x, pt.y)
+                    searchBarGlass.updatePress(g.x, g.y, pt.x, pt.y)
+                }
             }
 
             Rectangle {

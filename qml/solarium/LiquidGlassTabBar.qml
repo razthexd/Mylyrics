@@ -53,8 +53,8 @@ Item {
 
     readonly property real activeThreshold: Math.max(0.025, Math.max(1, root.count - 1) * 0.025)
     readonly property bool active: root.holdingBlob || Math.abs(v.value - v.target) > root.activeThreshold
-    readonly property real liftOutsetX: Math.min(28.0, Math.max(18.0, root.innerH * 0.60))
-    readonly property real targetScaleX: Math.min(78.0 / 56.0, (root.lensW + liftOutsetX) / Math.max(1.0, root.lensW))
+    readonly property real maxOverhang: 12.0
+    readonly property real targetScaleX: Math.min(78.0 / 56.0, (root.width + maxOverhang * 2.0) / Math.max(1.0, root.lensW))
     readonly property real targetScaleY: 78.0 / 56.0
     readonly property real lensGlowRadius: Math.max(root.lensW * targetScaleX, root.innerH * targetScaleY) * 0.72
 
@@ -212,23 +212,25 @@ Item {
 
     Item {
         id: blob
-        readonly property real maxOverhangX: root.liftOutsetX * 0.5
+        readonly property real s: vel.value / 10.0
+        readonly property real velScaleX: 1.0 / (1.0 - Math.max(-0.2, Math.min(0.2, s * 0.75)))
+        readonly property real velScaleY: 1.0 - Math.max(-0.2, Math.min(0.2, s * 0.25))
+        readonly property real curScaleX: sx.value * velScaleX
+        readonly property real curScaleY: sy.value * velScaleY
+        readonly property real visualGrowX: root.lensW * Math.max(0.0, curScaleX - 1.0) * 0.5
         readonly property real rawX: root.barPadding + v.value * root.slotStep + root.shift
-        readonly property real minX: root.barPadding - maxOverhangX * p.value
-        readonly property real maxX: root.width - root.barPadding - root.lensW + maxOverhangX * p.value
-        x: Math.max(minX, Math.min(maxX, rawX))
+        readonly property real boundMinX: visualGrowX - root.maxOverhang
+        readonly property real boundMaxX: root.width - root.lensW - visualGrowX + root.maxOverhang
+        readonly property real clampedX: boundMinX <= boundMaxX
+            ? Math.max(boundMinX, Math.min(boundMaxX, rawX))
+            : (root.width - root.lensW) * 0.5
+        x: rawX + (clampedX - rawX) * p.value
         y: root.barPadding
         width: root.lensW
         height: root.innerH
         z: 10
         opacity: 1.0 - Math.max(0, Math.min(1, root._f * 3.0))
         visible: root.count > 0 && root.tabDelegate !== null && opacity > 0.01
-
-        readonly property real s: vel.value / 10.0
-        readonly property real velScaleX: 1.0 / (1.0 - Math.max(-0.14, Math.min(0.14, s * 0.6)))
-        readonly property real velScaleY: 1.0 - Math.max(-0.14, Math.min(0.14, s * 0.25))
-        readonly property real curScaleX: sx.value * velScaleX
-        readonly property real curScaleY: sy.value * velScaleY
 
         transform: Scale {
             origin.x: blob.width * 0.5
