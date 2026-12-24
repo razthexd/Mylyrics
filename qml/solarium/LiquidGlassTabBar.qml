@@ -23,8 +23,8 @@ Item {
     property int foldedIndex: currentIndex
     readonly property real _f: Math.max(0, Math.min(1, fold))
     readonly property real _fo: Math.max(-0.04, Math.min(1.18, fold))
-    readonly property real _glassW: Math.max(foldedSize * 0.86, width + (foldedSize - width) * _fo)
-    readonly property real _glassH: Math.max(foldedSize * 0.9, height + (foldedSize - height) * _fo)
+    readonly property real _glassW: _f > 0.001 ? Math.max(foldedSize * 0.86, width + (foldedSize - width) * _fo) : width
+    readonly property real _glassH: _f > 0.001 ? Math.max(foldedSize * 0.9, height + (foldedSize - height) * _fo) : height
     readonly property bool folded: fold > 0.5
 
     signal selected(int index)
@@ -53,10 +53,9 @@ Item {
 
     readonly property real activeThreshold: Math.max(0.025, Math.max(1, root.count - 1) * 0.025)
     readonly property bool active: root.holdingBlob || Math.abs(v.value - v.target) > root.activeThreshold
-    readonly property real liftOutsetY: Math.min(14.0, root.innerH * 0.30)
-    readonly property real liftOutsetX: Math.min(18.0, Math.max(10.0, root.innerH * 0.36))
-    readonly property real targetScaleX: (root.lensW + liftOutsetX) / Math.max(1.0, root.lensW)
-    readonly property real targetScaleY: (root.innerH + liftOutsetY) / Math.max(1.0, root.innerH)
+    readonly property real liftOutsetX: Math.min(28.0, Math.max(18.0, root.innerH * 0.60))
+    readonly property real targetScaleX: Math.min(78.0 / 56.0, (root.lensW + liftOutsetX) / Math.max(1.0, root.lensW))
+    readonly property real targetScaleY: 78.0 / 56.0
     readonly property real lensGlowRadius: Math.max(root.lensW * targetScaleX, root.innerH * targetScaleY) * 0.72
 
     Spring { id: p; damping: 1.0; stiffness: 1000; target: root.active ? 1.0 : 0.0 }
@@ -194,7 +193,7 @@ Item {
                 width: root.tabWidth
                 height: root.innerH
                 x: tintedSlot.index * root.slotStep
-                scale: 1.0 + 0.14 * p.value
+                scale: 1.0 + 0.18 * p.value
 
                 Loader {
                     id: tintedLoader
