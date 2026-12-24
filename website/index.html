@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>yourLyrics: word-by-word lyrics for whatever you're playing</title>
+  <meta name="description" content="Synced, word-by-word lyrics for the music already playing on your device. macOS, Windows, Linux and Android. Free and open source.">
+  <link rel="canonical" href="https://yourlyrics.necois.fun/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="yourLyrics">
+  <meta property="og:title" content="yourLyrics">
+  <meta property="og:description" content="Word-by-word lyrics for whatever you're playing. macOS, Windows, Linux and Android.">
+  <meta property="og:url" content="https://yourlyrics.necois.fun/">
+  <meta property="og:image" content="https://yourlyrics.necois.fun/images/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="yourLyrics">
+  <meta name="twitter:description" content="Word-by-word lyrics for whatever you're playing. macOS, Windows, Linux and Android.">
+  <meta name="twitter:image" content="https://yourlyrics.necois.fun/images/og.jpg">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "yourLyrics",
+      "operatingSystem": "macOS, Android, Windows, Linux",
+      "applicationCategory": "MultimediaApplication",
+      "description": "Synced, word-by-word lyrics for the music already playing on your device.",
+      "url": "https://yourlyrics.necois.fun/",
+      "downloadUrl": "https://github.com/nurislamaibekuly/yourLyrics/releases/latest",
+      "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "sameAs": ["https://github.com/nurislamaibekuly/yourLyrics"]
+    }
+  </script>
+  <meta name="theme-color" content="#0c0c0b">
+  <link rel="icon" href="icon.png">
+  <link rel="preload" as="image" href="images/mutt.webp" imagesrcset="images/mutt-1000.webp 1000w, images/mutt.webp 1934w" imagesizes="(max-width: 1330px) 94vw, 1240px">
+  <style>
+    /* The page borrows the app's own look: heavy lyric type, near-black neutrals,
+       and colour that only ever comes from the album cover. White is the one action colour. */
+    :root {
+      --bg: #0c0c0b;
+      --raised: #171716;
+      --text: #f5f4f1;
+      --muted: #b0afa9;
+      --dim: #85847e;
+      --rule: #2a2a28;
+      --unsung: rgba(245, 244, 241, .32);
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --col: min(1240px, 100% - clamp(32px, 6vw, 96px));
+      --window: clamp(12px, 2.9vw, 38px);
+      --spring: cubic-bezier(.22, 1, .36, 1);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { color-scheme: dark; scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font: 17px/1.55 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+    ::selection { background: rgba(255, 255, 255, .25); }
+    a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+    :focus-visible { outline: 2px solid var(--text); outline-offset: 4px; border-radius: 6px; }
+    code { font: .86em var(--mono); }
+    img, video { display: block; max-width: 100%; }
+    .col { width: var(--col); margin-inline: auto; }
+    .skip { position: absolute; left: -999px; }
+    .skip:focus { left: 16px; top: 16px; z-index: 9; background: var(--text); color: #000; padding: 10px 16px; }
+
+    /* The cover's colours, spilling out of the window and down the page */
+    .glow { position: absolute; inset: 0 0 auto; height: min(1250px, 165svh); z-index: -1; overflow: hidden; -webkit-mask: linear-gradient(#000 35%, transparent); mask: linear-gradient(#000 35%, transparent); }
+    .glow img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s; }
+    .glow img.on { opacity: .55; }
+    .glow::after { content: ""; position: absolute; inset: 0; background: rgba(12, 12, 11, .36); }
+
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 20px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -.01em; text-decoration: none; }
+    .brand img { width: 30px; height: 30px; }
+    .nav nav { display: flex; gap: clamp(16px, 2.4vw, 32px); font-size: 15px; font-weight: 500; }
+    .nav nav a { text-decoration: none; padding-block: 8px; opacity: .8; }
+    .nav nav a:hover { opacity: 1; }
+
+    h1, h2, h3 { font-weight: 800; letter-spacing: -.035em; line-height: 1.02; text-wrap: balance; }
+    h2 { font-size: clamp(38px, 6vw, 80px); }
+    .lead { color: var(--muted); font-size: clamp(18px, 1.6vw, 21px); line-height: 1.5; max-width: 50ch; text-wrap: pretty; }
+
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 370px); gap: 28px 56px; align-items: end; padding-block: clamp(36px, 6vh, 72px) clamp(32px, 5vh, 52px); }
+    h1 { font-size: clamp(46px, 7.4vw, 104px); line-height: .98; letter-spacing: -.045em; }
+    h1 span { display: inline-block; padding-bottom: .12em; margin-bottom: -.12em; color: transparent; background: linear-gradient(90deg, var(--text) 45%, var(--unsung) 55%) 0 0 / 230% 100%; -webkit-background-clip: text; background-clip: text; animation: sing .5s linear backwards; animation-delay: calc(.35s + var(--i) * .36s); }
+    @keyframes sing { from { background-position: 100% 0; } }
+    .hero p { color: var(--text); font-size: 18px; line-height: 1.5; text-wrap: pretty; }
+    .hero .meta { margin-top: 14px; font-size: 14px; color: var(--muted); }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; margin-top: 22px; padding: 0 26px; border-radius: 25px; background: var(--text); color: #0c0c0b; font-weight: 650; text-decoration: none; transition: transform .35s var(--spring), background .2s; }
+    .btn:hover { background: #fff; transform: scale(1.03); }
+    .btn:active { transform: scale(.97); }
+
+    .window { position: relative; aspect-ratio: 1.67; border-radius: var(--window); overflow: hidden; background: #111; box-shadow: 0 40px 100px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .1); }
+    .window img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; opacity: 0; transition: opacity .9s; }
+    .window img.on { opacity: 1; }
+    .covers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 22px; font-size: 15px; color: var(--muted); }
+    .covers p { margin-right: 10px; }
+    .covers button { font: 600 15px var(--sans); color: var(--muted); background: none; border: 0; border-radius: 22px; min-height: 44px; padding: 0 16px; cursor: pointer; transition: background .3s, color .3s; }
+    .covers button:hover { color: var(--text); }
+    .covers button[aria-pressed=true] { background: rgba(255, 255, 255, .14); color: var(--text); }
+
+    section { padding-top: clamp(110px, 15vw, 210px); }
+    .works { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 28px 72px; align-items: end; }
+
+    /* Features scroll like lyrics next to a pinned recording */
+    .sheet { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); padding-top: clamp(80px, 10vw, 130px); }
+    .stage { position: sticky; top: calc(50vh - min(17vw, 190px)); align-self: start; aspect-ratio: 16 / 9; border-radius: 24px; overflow: hidden; background: #000; }
+    .clip video { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 18px; background: #000; }
+    .stage .clip { position: absolute; inset: 0; opacity: 0; transition: opacity .6s; }
+    .stage .clip.on { opacity: 1; }
+    .stage .clip video { height: 100%; border-radius: 0; }
+    .line h3 { font-size: clamp(32px, 3.9vw, 54px); }
+    .line p { margin-top: 18px; color: var(--muted); max-width: 42ch; text-wrap: pretty; }
+    .pinned .line { min-height: 54vh; display: flex; flex-direction: column; justify-content: center; }
+    .pinned .line:first-child { min-height: min(27vw, 343px); margin-bottom: 14vh; }
+    .pinned .line:last-child { margin-bottom: 12vh; }
+    .pinned .line > div { transition: opacity .55s, filter .55s, transform .7s var(--spring); transform-origin: 0 50%; }
+    .pinned .line:not(.on) > div { opacity: .3; filter: blur(3px); transform: scale(.96); }
+
+    .covers-wide { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 1.6vw, 22px); margin-top: 56px; }
+    .covers-wide img { width: 100%; height: auto; border-radius: clamp(12px, 1.6vw, 20px); }
+    .covers-wide img:first-child { grid-column: span 2; border-radius: var(--window); }
+
+    .reel-head { display: flex; justify-content: space-between; align-items: end; gap: 28px; }
+    .arrows { display: flex; gap: 8px; }
+    .arrows button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--raised); color: var(--text); cursor: pointer; display: grid; place-items: center; }
+    .arrows button:hover { background: #262624; }
+    .arrows svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .reel { display: flex; gap: clamp(12px, 1.6vw, 22px); margin-top: 44px; padding-inline: max(calc((100% - 1240px) / 2), clamp(16px, 3vw, 48px)); scroll-padding-inline: max(calc((100% - 1240px) / 2), clamp(16px, 3vw, 48px)); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; list-style: none; }
+    .reel::-webkit-scrollbar { display: none; }
+    .reel li { flex: 0 0 min(860px, 84vw); scroll-snap-align: start; }
+    .reel video { width: 100%; height: auto; aspect-ratio: 1440 / 982; object-fit: cover; border-radius: clamp(12px, 1.8vw, 24px); background: #111; }
+    .reel p { margin-top: 12px; font-size: 15px; color: var(--muted); }
+    .reel b { color: var(--text); font-weight: 600; }
+
+    .devices { display: grid; grid-template-columns: 1fr 1fr 4.05fr; gap: clamp(10px, 1.6vw, 22px); align-items: end; margin-top: 56px; }
+    .devices img { width: 100%; height: auto; border-radius: clamp(8px, 1.4vw, 20px); }
+    .devices img.phone { border-radius: clamp(14px, 1.9vw, 26px); }
+    .devices-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 24px 72px; align-items: end; }
+
+    .specs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px clamp(28px, 5vw, 72px); margin-top: 60px; }
+    .specs dt { font-weight: 700; font-size: 20px; letter-spacing: -.015em; }
+    .specs dd { margin-top: 8px; color: var(--muted); font-size: 16px; }
+
+    .oses { list-style: none; margin-top: 52px; }
+    .oses li { display: grid; grid-template-columns: minmax(150px, 3fr) minmax(0, 5fr) minmax(0, 5fr); gap: 8px 40px; padding-block: 28px; border-top: 1px solid var(--rule); align-items: baseline; }
+    .oses h3 { font-size: clamp(26px, 2.8vw, 38px); }
+    .oses .mine h3::after { content: "Your device"; display: block; margin-top: 8px; font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+    .oses p { color: var(--muted); font-size: 16px; }
+    .files { display: flex; flex-direction: column; gap: 2px; }
+    .files a { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; text-decoration: none; font-weight: 600; }
+    .files a span { font-weight: 400; color: var(--dim); font-variant-numeric: tabular-nums; }
+    .files a:hover b { text-decoration: underline; }
+    .files b { font-weight: 600; }
+
+    .new { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 28px 72px; }
+    .new h2 { font-size: clamp(32px, 3.9vw, 54px); }
+    .new ul { list-style: none; color: var(--muted); }
+    .new li { padding-block: 14px; border-top: 1px solid var(--rule); }
+    .new li:first-child { border-top: 0; padding-top: 6px; }
+    .new li b { color: var(--text); font-weight: 600; }
+    [hidden] { display: none !important; }
+
+    footer { margin-top: clamp(110px, 14vw, 200px); padding-bottom: 48px; font-size: 15px; color: var(--muted); }
+    footer .col { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; padding-top: 32px; border-top: 1px solid var(--rule); }
+    footer nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+    footer a { text-decoration: none; padding-block: 8px; }
+    footer a:hover { color: var(--text); }
+    #scribble-box { height: 40px; display: flex; align-items: center; }
+    #scribble-box svg { height: 40px; width: auto; }
+    #scribble-box path { stroke: var(--text); }
+    #scribble-box circle { fill: var(--text); }
+
+    @media (max-width: 860px) {
+      .hide-sm { display: none; }
+      .hero, .works, .devices-head, .new, .sheet { grid-template-columns: minmax(0, 1fr); }
+      .stage { display: none; }
+      .sheet { gap: 0; }
+      .line + .line { margin-top: 72px; }
+      .line .clip { margin-bottom: 24px; }
+      .hero .btn { width: 100%; }
+      .specs { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+      .devices { grid-template-columns: 1fr 1fr; }
+      .devices img:last-child { grid-column: span 2; }
+      .oses li { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .covers p { flex-basis: 100%; }
+      .covers button { padding: 0 13px; }
+      .arrows { display: none; }
+      .covers-wide { grid-template-columns: minmax(0, 1fr); margin-top: 36px; }
+      .covers-wide img:first-child { grid-column: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .pinned .line:not(.on) > div { filter: none; transform: none; opacity: .6; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="glow" aria-hidden="true"><img class="on" src="images/mutt-glow.jpg" alt=""><img src="images/starboy-glow.jpg" alt=""><img src="images/cd-glow.jpg" alt=""><img src="images/fein-glow.jpg" alt=""></div>
+
+  <header class="col nav">
+    <a class="brand" href="#"><img src="icon.png" alt="" width="30" height="30">yourLyrics</a>
+    <nav aria-label="Main">
+      <a class="hide-sm" href="#features">Features</a>
+      <a href="#download">Download</a>
+      <a class="hide-sm" href="https://necois.gay/discord">Discord</a>
+      <a href="https://github.com/nurislamaibekuly/yourLyrics">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <div class="col hero">
+      <h1><span style="--i:0">Lyrics</span> <span style="--i:1">for</span> <span style="--i:2">whatever</span> <span style="--i:3">you’re</span> <span style="--i:4">playing</span></h1>
+      <div>
+        <p>Synced, word-by-word lyrics for the song already playing in Spotify, Apple Music, your browser or almost any other player.</p>
+        <a class="btn" id="dl-top" href="#download">Download</a>
+        <p class="meta" id="dl-meta">Free and open source. macOS, Windows, Linux and Android.</p>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="window" id="window">
+        <img class="on" src="images/mutt.webp" srcset="images/mutt-1000.webp 1000w, images/mutt.webp 1934w" sizes="(max-width: 1330px) 94vw, 1240px" width="1934" height="1158" fetchpriority="high" alt="yourLyrics on macOS playing MUTT by Leon Thomas. The album cover melts into a grey backdrop beside the synced lyrics.">
+        <img data-srcset="images/starboy-1000.webp 1000w, images/starboy.webp 1934w" sizes="(max-width: 1330px) 94vw, 1240px" alt="The same view in deep red and blue, playing Die For You by The Weeknd.">
+        <img data-srcset="images/cd-1000.webp 1000w, images/cd.webp 1934w" sizes="(max-width: 1330px) 94vw, 1240px" alt="The same view in pale blue and pink, coloured by a different album cover.">
+        <img data-srcset="images/fein-1000.webp 1000w, images/fein.webp 1934w" sizes="(max-width: 1330px) 94vw, 1240px" alt="The same view, almost black, with a dark album cover.">
+      </div>
+      <div class="covers" role="group" aria-label="Change the album cover">
+        <p>The cover colours everything. Try another:</p>
+        <button type="button" aria-pressed="true">MUTT</button>
+        <button type="button" aria-pressed="false">Die For You</button>
+        <button type="button" aria-pressed="false">did i tell u that i miss u</button>
+        <button type="button" aria-pressed="false">FE!N</button>
+      </div>
+    </div>
+
+    <section class="col works">
+      <h2>Keep your music app</h2>
+      <p class="lead">yourLyrics doesn’t play music. It sees what your player is playing, finds the lyrics and follows along. Play, pause, skip and seek without switching windows.</p>
+    </section>
+
+    <section class="col" id="features" aria-label="Features" style="padding-top:0">
+      <div class="sheet" id="sheet">
+        <div class="stage" id="stage" aria-hidden="true"></div>
+        <div>
+          <article class="line">
+            <figure class="clip"><video data-src="clips/fill.mp4" poster="clips/fill.jpg" muted loop playsinline preload="none" width="1222" height="688" aria-hidden="true"></video></figure>
+            <div><h3>Words light up as they’re sung</h3><p>Each word fills along with the singer, with a soft edge instead of a hard cut. Long notes lift a little and glow.</p></div>
+          </article>
+          <article class="line">
+            <figure class="clip"><video data-src="clips/scroll.mp4" poster="clips/scroll.jpg" muted loop playsinline preload="none" width="1222" height="688" aria-hidden="true"></video></figure>
+            <div><h3>The next line glides in</h3><p>Lyrics move up on a spring instead of jumping, and lines further away blur, so your eye stays on the one being sung.</p></div>
+          </article>
+          <article class="line">
+            <figure class="clip"><video data-src="clips/vocals.mp4" poster="clips/vocals.jpg" muted loop playsinline preload="none" width="1222" height="688" aria-hidden="true"></video></figure>
+            <div><h3>Everyone gets their own line</h3><p>Backing vocals sit smaller under the main line. In a duet, the second singer takes the right side.</p></div>
+          </article>
+          <article class="line">
+            <figure class="clip"><video data-src="clips/romanized.mp4" poster="clips/romanized.jpg" muted loop playsinline preload="none" width="1222" height="688" aria-hidden="true"></video></figure>
+            <div><h3>Sing along in any script</h3><p>For Korean, Japanese, Chinese and more, the pronunciation sits under each word and fills with it. Translations show when the source has them.</p></div>
+          </article>
+          <article class="line">
+            <figure class="clip"><video data-src="clips/sing.mp4" poster="clips/sing.jpg" muted loop playsinline preload="none" width="1222" height="688" aria-hidden="true"></video></figure>
+            <div><h3>Then take the mic</h3><p>Sing mode turns the singer down in the music app you already use, or keeps only the vocals. On macOS 14.2 and Windows 10 2004 or later, and on Linux.</p></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="col">
+      <div class="works">
+        <h2>Let the cover take over</h2>
+        <p class="lead">Hide the lyrics and the artwork opens up to fill the whole window. If the album has a wide photo, it uses that. Stop moving the mouse and the controls fade away too.</p>
+      </div>
+      <div class="covers-wide">
+        <img src="images/mutt-wide.webp" srcset="images/mutt-wide-1000.webp 1000w, images/mutt-wide.webp 1934w" sizes="(max-width: 1330px) 94vw, 1240px" width="1934" height="1158" loading="lazy" alt="MUTT by Leon Thomas with lyrics off. The cover photo fills the window.">
+        <img src="images/joji-wide.webp" srcset="images/joji-wide-1000.webp 1000w, images/joji-wide.webp 1934w" sizes="(max-width: 860px) 94vw, 610px" width="1934" height="1158" loading="lazy" alt="SLOW DANCING IN THE DARK by Joji with lyrics off. The portrait fades into black on the right.">
+        <img src="images/laroi-wide.webp" srcset="images/laroi-wide-1000.webp 1000w, images/laroi-wide.webp 1934w" sizes="(max-width: 860px) 94vw, 610px" width="1934" height="1158" loading="lazy" alt="NIGHTS LIKE THIS by The Kid LAROI with lyrics off. The photo stretches softly to the left.">
+      </div>
+    </section>
+
+    <section aria-labelledby="reel-title">
+      <div class="col reel-head">
+        <h2 id="reel-title">No two songs look the same</h2>
+        <div class="arrows">
+          <button type="button" id="prev" aria-label="Previous song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button type="button" id="next" aria-label="Next song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+      </div>
+      <ul class="reel" id="reel" tabindex="0" aria-label="Recordings of nine songs">
+        <li><video data-src="videos/6.mp4" poster="posters/6.jpg" muted loop playsinline preload="none" width="1440" height="982" aria-label="Recording of yourLyrics playing Supernatural"></video><p><b>Supernatural</b> NewJeans</p></li>
+        <li><video data-src="videos/3.mp4" poster="posters/3.jpg" muted loop playsinline preload="none" width="1440" height="982" aria-label="Recording of yourLyrics playing Good Life"></video><p><b>Good Life</b> Kanye West</p></li>
+        <li><video data-src="videos/4.mp4" poster="posters/4.jpg" muted loop playsinline preload="none" width="1440" height="982" aria-label="Recording of yourLyrics playing Kill Bill"></video><p><b>Kill Bill</b> SZA</p></li>
+        <li><video data-src="videos/7.mp4" poster="posters/7.jpg" muted loop playsinline preload="none" width="1440" height="982" aria-label="Recording of yourLyrics playing Not Allowed"></video><p><b>Not Allowed</b> TV Girl</p></li>
+        <li><video data-src="videos/2.mp4" poster="posters/2.jpg" muted loop playsinline preload="none" width="1440" height="982" aria-label="Recording of yourLyrics playing Cookie"></video><p><b>Cookie</b> NewJeans</p></li>
+        <li><video data-src="videos/8.mp4" poster="posters/8.jpg" muted loop playsinline preload="none" width="1440" height="982" aria-label="Recording of yourLyrics playing Су"></video><p><b>Су</b> V $ X V PRiNCE</p></li>
+        <li><video data-src="videos/5.mp4" poster="posters/5.jpg" muted loop playsinline preload="none" width="1440" height="982" aria-label="Recording of yourLyrics playing DUMBO"></video><p><b>DUMBO</b> Travis Scott</p></li>
+        <li><video data-src="videos/9.mp4" poster="posters/9.jpg" muted loop playsinline preload="none" width="1440" height="982" aria-label="Recording of yourLyrics playing a lot"></video><p><b>a lot</b> 21 Savage</p></li>
+        <li><video data-src="videos/1.mp4" poster="posters/1.jpg" muted loop playsinline preload="none" width="1440" height="982" aria-label="Recording of yourLyrics playing Club Paradise"></video><p><b>Club Paradise</b> Drake</p></li>
+      </ul>
+    </section>
+
+    <section class="col">
+      <div class="devices-head">
+        <h2>From your pocket to the TV</h2>
+        <p class="lead">There are layouts for desktops, phones and tablets, plus a big-text one for TVs that works with a remote. It picks one for your screen, and you can change it.</p>
+      </div>
+      <div class="devices">
+        <img class="phone" src="images/phone-lyrics.jpg" alt="Phone layout showing lyrics" loading="lazy" width="790" height="1700">
+        <img class="phone" src="images/phone-player.jpg" alt="Phone layout showing the player" loading="lazy" width="790" height="1700">
+        <img src="images/tv.jpg" alt="TV layout with large lyrics and pronunciation" loading="lazy" width="1600" height="936">
+      </div>
+    </section>
+
+    <section class="col">
+      <h2>Good to know</h2>
+      <dl class="specs">
+        <div><dt>Players</dt><dd>Anything your system shows as now playing. On desktop you can also pick which music app to follow.</dd></div>
+        <div><dt>Lyrics sources</dt><dd>LyricsFlow, Unison / Better Lyrics, Paxsenix, LiriQo, AMLL TTML DB and LRCLIB. Reorder them or turn them off.</dd></div>
+        <div><dt>Your own files</dt><dd>Add your own <code>.lrc</code> or <code>.ttml</code> lyrics, cover or animated cover to a song. It’s remembered for next time.</dd></div>
+        <div><dt>Sharing</dt><dd>Hold a line, pick the ones you want and get an image with the song’s cover.</dd></div>
+        <div><dt>Updates</dt><dd>The desktop app updates itself and only downloads what changed.</dd></div>
+        <div><dt>Native</dt><dd>C++20 and Qt 6, with no web view. The code is on <a href="https://github.com/nurislamaibekuly/yourLyrics">GitHub</a> under GPL-3.0.</dd></div>
+      </dl>
+    </section>
+
+    <section class="col" id="download">
+      <h2>Get yourLyrics</h2>
+      <ul class="oses" id="oses">
+        <li data-os="macos"><h3>macOS</h3><div class="files"></div><p>Unzip it and drag yourLyrics to Applications. The first time, right-click it and choose Open.</p></li>
+        <li data-os="windows"><h3>Windows</h3><div class="files"></div><p>Windows 10 1809 or later. Unzip it somewhere you can write to, not Program Files, so it can update itself.</p></li>
+        <li data-os="linux"><h3>Linux</h3><div class="files"></div><p>Needs Qt 6.8 from your distro. Extract it and run <code>./yourLyrics</code>.</p></li>
+        <li data-os="android"><h3>Android</h3><div class="files"></div><p>Universal works on every device. If Play Protect warns you, tap More details, then Install anyway.</p></li>
+      </ul>
+      <noscript><p><a href="https://github.com/nurislamaibekuly/yourLyrics/releases/latest">Get the files from the latest release</a></p></noscript>
+    </section>
+
+    <section class="col new" id="release" hidden>
+      <h2 id="rel-title">What’s new</h2>
+      <div><ul id="rel-notes"></ul><p style="margin-top:14px"><a href="https://github.com/nurislamaibekuly/yourLyrics/releases/latest">Full release notes</a></p></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="col">
+      <div id="scribble-box" aria-hidden="true"></div>
+      <nav aria-label="Links">
+        <a href="https://necois.gay/discord">Discord</a>
+        <a href="https://github.com/nurislamaibekuly/yourLyrics">GitHub</a>
+        <a href="https://github.com/nurislamaibekuly/yourLyrics/releases">Releases</a>
+        <a href="https://github.com/nurislamaibekuly/yourLyrics/issues">Report a bug</a>
+        <a href="https://github.com/nurislamaibekuly/yourLyrics/blob/master/LICENSE">GPL-3.0</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="scribble.js"></script>
+  <script>
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const REPO = 'nurislamaibekuly/yourLyrics';
+    const RELEASES = `https://github.com/${REPO}/releases/latest`;
+    const $ = id => document.getElementById(id);
+
+    // Swap the cover: the window and the page's own colours change together.
+    (() => {
+      const shots = [...$('window').children], glows = [...document.querySelector('.glow').children];
+      const buttons = [...document.querySelectorAll('.covers button')];
+      let latest = 0;
+      const load = img => { if (img.dataset.srcset) { img.srcset = img.dataset.srcset; delete img.dataset.srcset; } };
+      const mark = n => shots.forEach((s, i) => s.setAttribute('aria-hidden', i !== n));
+      mark(0);
+      buttons.forEach((b, n) => {
+        b.addEventListener('pointerenter', () => load(shots[n]));
+        b.addEventListener('click', async () => {
+          latest = n;
+          buttons.forEach((x, i) => x.setAttribute('aria-pressed', i === n));
+          load(shots[n]);
+          await shots[n].decode().catch(() => {});
+          if (latest !== n) return;
+          [shots, glows].forEach(set => set.forEach((x, i) => x.classList.toggle('on', i === n)));
+          mark(n);
+        });
+      });
+    })();
+
+    const start = v => { if (!v.src) v.src = v.dataset.src; if (!reduceMotion) v.play().catch(() => {}); };
+
+    // Wide screens pin the recordings beside the features; narrow ones keep each under its own.
+    (() => {
+      const sheet = $('sheet'), stage = $('stage');
+      const lines = [...sheet.querySelectorAll('.line')], clips = lines.map(l => l.querySelector('.clip'));
+      const wide = matchMedia('(min-width: 861px)');
+      let current = -1, queued = false;
+      const update = () => {
+        queued = false;
+        const box = sheet.getBoundingClientRect(), near = box.top < innerHeight && box.bottom > 0;
+        if (!wide.matches) return;
+        const mid = innerHeight / 2;
+        const off = l => { const r = l.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - mid); };
+        const best = lines.reduce((a, l, i) => off(l) < off(lines[a]) ? i : a, 0);
+        if (best !== current) {
+          current = best;
+          [lines, clips].forEach(set => set.forEach((x, i) => x.classList.toggle('on', i === best)));
+        }
+        clips.forEach((c, i) => { const v = c.firstElementChild; if (near && i === best) { if (v.paused) start(v); } else if (!v.paused) v.pause(); });
+      };
+      const place = () => {
+        current = -1;
+        sheet.classList.toggle('pinned', wide.matches);
+        clips.forEach((c, i) => wide.matches ? stage.append(c) : lines[i].prepend(c));
+        update();
+      };
+      const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+      addEventListener('scroll', queue, { passive: true });
+      addEventListener('resize', queue);
+      wide.addEventListener('change', place);
+      place();
+      const io = new IntersectionObserver(es => es.forEach(e => {
+        if (wide.matches) return;
+        e.isIntersecting ? start(e.target) : e.target.pause();
+      }), { threshold: .4 });
+      clips.forEach(c => io.observe(c.firstElementChild));
+    })();
+
+    // Only the recording in view plays.
+    (() => {
+      const reel = $('reel');
+      const io = new IntersectionObserver(es => es.forEach(e => e.intersectionRatio >= .7 ? start(e.target) : e.target.pause()), { threshold: [0, .7] });
+      reel.querySelectorAll('video').forEach(v => io.observe(v));
+      const step = d => reel.scrollBy({ left: d * (reel.children[1].offsetLeft - reel.children[0].offsetLeft), behavior: reduceMotion ? 'auto' : 'smooth' });
+      $('prev').onclick = () => step(-1);
+      $('next').onclick = () => step(1);
+    })();
+
+    // Footer wordmark draws itself once when it scrolls into view.
+    (() => {
+      const box = document.getElementById('scribble-box');
+      const scribble = new Scribble.ScribbleLetter({
+        container: box,
+        text: 'yourLyrics',
+        color: '#9a9a9f',
+        strokeWidth: 2.6,
+        timing: Scribble.ScribbleTiming.tween(reduceMotion ? 0.01 : 3.5, Scribble.Curve.easeInOut),
+        loops: false
+      });
+      if (!('IntersectionObserver' in window)) { scribble.play(); return; }
+      const io = new IntersectionObserver(entries => {
+        if (entries.some(e => e.isIntersecting)) { scribble.play(); io.disconnect(); }
+      });
+      io.observe(box);
+    })();
+
+    // Download links straight from the latest GitHub release.
+    const BUILDS = [
+      { os: 'macos', name: 'macOS', build: 'Apple Silicon', re: /-macos-arm64\.zip$/i },
+      { os: 'macos', name: 'macOS', build: 'Intel', re: /-macos-x64\.zip$/i },
+      { os: 'windows', name: 'Windows', build: '64-bit', re: /-windows-x64\.zip$/i },
+      { os: 'linux', name: 'Linux', build: '64-bit', re: /-linux-x64\.tar\.gz$/i },
+      { os: 'android', name: 'Android', build: 'Universal', re: /-android-universal\.apk$/i },
+      { os: 'android', name: 'Android', build: 'arm64-v8a', re: /-android-arm64-v8a\.apk$/i },
+      { os: 'android', name: 'Android', build: 'armeabi-v7a', re: /-android-armeabi-v7a\.apk$/i },
+      { os: 'android', name: 'Android', build: 'x86_64', re: /-android-x86_64\.apk$/i },
+    ];
+    const ua = navigator.userAgent;
+    const os = /iPhone|iPad/i.test(ua) || (/Mac/i.test(ua) && navigator.maxTouchPoints > 1) ? null
+      : /Android/i.test(ua) ? 'android' : /Windows/i.test(ua) ? 'windows' : /Mac/i.test(ua) ? 'macos' : /Linux|X11/i.test(ua) ? 'linux' : null;
+    let intel = false, release = null;
+
+    const el = (tag, text) => { const n = document.createElement(tag); n.textContent = text; return n; };
+    const size = bytes => `${Math.round(bytes / 1e6)} MB`;
+
+    function renderDownloads() {
+      const assets = release ? release.assets || [] : [];
+      for (const row of $('oses').children) {
+        row.classList.toggle('mine', row.dataset.os === os);
+        const builds = BUILDS.filter(b => b.os === row.dataset.os);
+        row.querySelector('.files').replaceChildren(...builds.map(b => {
+          const asset = assets.find(a => b.re.test(a.name));
+          const a = document.createElement('a');
+          a.href = asset ? asset.browser_download_url : RELEASES;
+          a.append(el('b', b.build), el('span', asset ? size(asset.size) : ''));
+          return a;
+        }));
+      }
+      const mine = BUILDS.filter(b => b.os === os)[intel ? 1 : 0];
+      const asset = mine && assets.find(a => mine.re.test(a.name));
+      if (!asset) return;
+      const chip = os === 'macos' ? ` for ${mine.build}` : '';
+      $('dl-top').href = asset.browser_download_url;
+      $('dl-top').textContent = `Download for ${mine.name}`;
+      $('dl-meta').replaceChildren(`${release.tag_name}${chip}, ${size(asset.size)}. Free and open source. `, Object.assign(el('a', 'Other downloads'), { href: '#download' }));
+    }
+
+    function renderNotes() {
+      const items = (release.body || '').split(/\r?\n/).map(l => l.trim()).filter(l => /^[-*] /.test(l))
+        .map(l => l.slice(2).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/`/g, '')).slice(0, 6);
+      if (!items.length) return;
+      $('rel-title').textContent = `New in ${release.tag_name.replace(/^v/, '')}`;
+      $('rel-notes').replaceChildren(...items.map(t => {
+        const li = document.createElement('li');
+        t.split('**').forEach((part, i) => part && li.append(i % 2 ? el('b', part) : part));
+        return li;
+      }));
+      $('release').hidden = false;
+    }
+
+    const own = $('oses').querySelector(`[data-os="${os}"]`);
+    if (own) $('oses').prepend(own);
+    renderDownloads();
+    navigator.userAgentData?.getHighEntropyValues?.(['architecture']).then(v => {
+      if (os === 'macos' && v.architecture === 'x86') { intel = true; renderDownloads(); }
+    }).catch(() => {});
+    fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
+      .then(r => r.ok ? r.json() : Promise.reject(new Error(`GitHub API ${r.status}`)))
+      .then(r => { release = r; renderDownloads(); renderNotes(); })
+      .catch(err => console.warn('Could not load the latest release:', err));
+  </script>
+</body>
+</html>
