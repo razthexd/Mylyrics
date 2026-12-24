@@ -90,11 +90,11 @@ Item {
         y: (root.height - root._glassH) * 0.5
         width: root._glassW
         height: root._glassH
-        scale: 1.0 + (16.0 / Math.max(1, width)) * p.value
 
         LiquidGlassView {
             id: barGlass
             anchors.fill: parent
+            scale: 1.0 + (16.0 / Math.max(1, width)) * p.value
             backdropSource: root.backdropSource
             material: "regular"
             dark: root.dark
@@ -131,6 +131,7 @@ Item {
                     width: root.tabWidth
                     height: root.innerH
                     x: normalSlot.index * root.slotStep
+                    opacity: 1.0 - Math.max(0.0, 1.0 - Math.abs(v.value - normalSlot.index) * 1.6)
 
                     Loader {
                         id: normalLoader
@@ -329,10 +330,12 @@ Item {
             if (!dragged && Math.abs(px - startX) > 3) {
                 dragged = true
                 root.holdingBlob = true
+                lastX = px
                 if (pressedTab !== root.currentIndex && root.slotStep > 0) {
                     const f = (px - root.barPadding - root.lensW * 0.5) / root.slotStep
                     root.targetIndex = Math.max(0, Math.min(root.count - 1, f))
                 }
+                return
             }
             if (dragged && root.slotStep > 0) {
                 const dx = px - lastX

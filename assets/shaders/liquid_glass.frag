@@ -69,30 +69,9 @@ float smin(float a, float b, float k) {
     return min(a, b) - h * h * k * 0.25;
 }
 
-vec4 sampleBackdrop(vec2 p, bool fastBlur, vec2 extraAA) {
+vec4 sampleBackdrop(vec2 p, vec2 extraAA) {
     vec2 uv = clamp((p + pad) / max(size + vec2(2.0 * pad), vec2(1.0)), vec2(0.001), vec2(0.999));
-    vec4 c;
-    if (blurPx <= 0.05) {
-        c = texture(sharpTex, uv);
-    } else if (useBlurTex > 0.5 && (blurPx >= blurMax * 0.45 || fastBlur)) {
-        float t = clamp(blurPx / max(blurMax * 0.5, 1.0), 0.0, 1.0);
-        vec4 s = texture(sharpTex, uv);
-        vec4 b = texture(blurredTex, uv);
-        c = mix(s, b, smoothstep(0.0, 1.0, t));
-    } else {
-        vec2 o = invTexSize * (blurPx * 0.75);
-        vec4 s = (texture(sharpTex, clamp(uv + vec2( o.x,  o.y * 0.5), vec2(0.001), vec2(0.999)))
-                + texture(sharpTex, clamp(uv + vec2(-o.x, -o.y * 0.5), vec2(0.001), vec2(0.999)))
-                + texture(sharpTex, clamp(uv + vec2(-o.x * 0.5,  o.y), vec2(0.001), vec2(0.999)))
-                + texture(sharpTex, clamp(uv + vec2( o.x * 0.5, -o.y), vec2(0.001), vec2(0.999)))) * 0.25;
-        if (useBlurTex > 0.5) {
-            vec4 b = texture(blurredTex, uv);
-            float t = clamp(blurPx / max(blurMax, 1.0), 0.0, 1.0);
-            c = mix(s, b, t * 0.45);
-        } else {
-            c = s;
-        }
-    }
+    vec4 c = (useBlurTex > 0.5 && blurPx > 0.05) ? texture(blurredTex, uv) : texture(sharpTex, uv);
 
     if (backdropFill.a > 0.001) {
         c = c + backdropFill * (1.0 - c.a);
@@ -164,13 +143,13 @@ void main() {
         vec2 refrExtraAA = baseExtraAA * (1.2 + circle * 1.8);
         if (chroma > 0.5) {
             vec2 s = d * ((q.x * q.y) / max(h.x * h.y, 1.0));
-            vec4 r0 = sampleBackdrop(rp + s, true, refrExtraAA);
-            vec4 o  = sampleBackdrop(rp + s * (2.0 / 3.0), true, refrExtraAA);
-            vec4 y  = sampleBackdrop(rp + s * (1.0 / 3.0), true, refrExtraAA);
-            vec4 g  = sampleBackdrop(rp, true, refrExtraAA);
-            vec4 cy = sampleBackdrop(rp - s * (1.0 / 3.0), true, refrExtraAA);
-            vec4 bl = sampleBackdrop(rp - s * (2.0 / 3.0), true, refrExtraAA);
-            vec4 pu = sampleBackdrop(rp - s, true, refrExtraAA);
+            vec4 r0 = sampleBackdrop(rp + s, refrExtraAA);
+            vec4 o  = sampleBackdrop(rp + s * (2.0 / 3.0), refrExtraAA);
+            vec4 y  = sampleBackdrop(rp + s * (1.0 / 3.0), refrExtraAA);
+            vec4 g  = sampleBackdrop(rp, refrExtraAA);
+            vec4 cy = sampleBackdrop(rp - s * (1.0 / 3.0), refrExtraAA);
+            vec4 bl = sampleBackdrop(rp - s * (2.0 / 3.0), refrExtraAA);
+            vec4 pu = sampleBackdrop(rp - s, refrExtraAA);
             c = vec4(
                 (r0.r + o.r + y.r) / 3.5 + pu.r / 7.0,
                 o.g / 7.0 + (y.g + g.g + cy.g) / 3.5,
@@ -178,10 +157,10 @@ void main() {
                 (r0.a + o.a + y.a + g.a + cy.a + bl.a + pu.a) / 7.0
             );
         } else {
-            c = sampleBackdrop(rp, false, refrExtraAA);
+            c = sampleBackdrop(rp, refrExtraAA);
         }
     } else {
-        c = sampleBackdrop(p, false, baseExtraAA);
+        c = sampleBackdrop(p, baseExtraAA);
     }
 
     if (tint.a > 0.001 && body > 0.001) {

@@ -191,7 +191,7 @@ Item {
            : material === "clear" ? 2.0
            : material === "alert" ? 8.0 + 4.0 * glassAppearance
            : 2.0 + 6.0 * glassAppearance)
-    readonly property bool _useBlurTex: _effBlur > 2.5
+    readonly property bool _useBlurTex: _effBlur > 0.5
     readonly property real _effRefH: refHOverride >= 0
         ? refHOverride
         : (material === "alert" ? 20.0 : Math.min(24.0, Math.max(8.0, _minDim * 0.25)))
@@ -228,7 +228,7 @@ Item {
         source: root._useBlurTex ? backdropCapture : null
         autoPaddingEnabled: false
         blurEnabled: root._useBlurTex
-        blur: 1.0
+        blur: Math.max(0.0, Math.min(1.0, root._effBlur / 16.0))
         blurMax: 32
     }
 
@@ -246,6 +246,10 @@ Item {
         id: extraCapture
         visible: false
         sourceItem: root.extraItem
+        textureSize: root.extraItem
+            ? Qt.size(Math.max(1, Math.round(root.extraItem.width * root.dpr)),
+                      Math.max(1, Math.round(root.extraItem.height * root.dpr)))
+            : Qt.size(0, 0)
         smooth: true
         live: root.extraItem !== null && (root.extraLive || root._settleFrames > 0 || root._animating)
     }
