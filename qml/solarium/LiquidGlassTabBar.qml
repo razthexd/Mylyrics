@@ -55,7 +55,7 @@ Item {
     readonly property bool active: root.holdingBlob || Math.abs(v.value - v.target) > root.activeThreshold
     readonly property real maxOverhang: 12.0
     readonly property real targetScaleX: Math.min(78.0 / 56.0, (root.width + maxOverhang * 2.0) / Math.max(1.0, root.lensW))
-    readonly property real targetScaleY: 78.0 / 56.0
+    readonly property real targetScaleY: Math.max(78.0 / 56.0, (root.height + 16.0) / Math.max(1.0, root.innerH))
     readonly property real lensGlowRadius: Math.max(root.lensW * targetScaleX, root.innerH * targetScaleY) * 0.72
 
     Spring { id: p; damping: 1.0; stiffness: 1000; target: root.active ? 1.0 : 0.0 }

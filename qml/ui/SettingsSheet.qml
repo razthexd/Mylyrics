@@ -460,7 +460,7 @@ SheetView {
                 picked(options[next].value)
         }
 
-        height: 104
+        height: 110
 
         RowLabel {
             y: 14
@@ -485,7 +485,7 @@ SheetView {
             anchors.leftMargin: 16
             anchors.rightMargin: 16
             anchors.bottomMargin: 14
-            height: 44
+            height: 50
             options: crow.options
             current: crow.current
             backdropSource: crowBacking
@@ -880,26 +880,6 @@ SheetView {
                 pressGlowRadius: Math.max(width, height) * 0.65
             }
 
-            PointHandler {
-                id: searchTouch
-                onActiveChanged: {
-                    if (!root.liquidGlass) return
-                    if (active) {
-                        const pt = point.position
-                        const g = searchBarBox.mapToItem(root, pt.x, pt.y)
-                        searchBarGlass.beginPress(g.x, g.y, pt.x, pt.y)
-                    } else {
-                        searchBarGlass.endPress()
-                    }
-                }
-                onPointChanged: {
-                    if (!active || !root.liquidGlass) return
-                    const pt = point.position
-                    const g = searchBarBox.mapToItem(root, pt.x, pt.y)
-                    searchBarGlass.updatePress(g.x, g.y, pt.x, pt.y)
-                }
-            }
-
             Rectangle {
                 anchors.fill: parent
                 visible: !root.liquidGlass
@@ -942,6 +922,48 @@ SheetView {
                     color: root.inkColor
                     opacity: 0.5
                     font: searchInput.font
+                }
+            }
+
+            MouseArea {
+                id: searchMouse
+                anchors.fill: parent
+                z: 3
+                preventStealing: true
+                cursorShape: Qt.IBeamCursor
+                property real startX: 0
+                property real startY: 0
+                property bool dragged: false
+
+                onPressed: function (ev) {
+                    startX = ev.x
+                    startY = ev.y
+                    dragged = false
+                    if (root.liquidGlass) {
+                        const g = mapToItem(root, ev.x, ev.y)
+                        searchBarGlass.beginPress(g.x, g.y, ev.x, ev.y)
+                    }
+                }
+                onPositionChanged: function (ev) {
+                    if (!pressed) return
+                    if (Math.abs(ev.x - startX) > 6 || Math.abs(ev.y - startY) > 6)
+                        dragged = true
+                    if (root.liquidGlass) {
+                        const g = mapToItem(root, ev.x, ev.y)
+                        searchBarGlass.updatePress(g.x, g.y, ev.x, ev.y)
+                    }
+                }
+                onReleased: function (ev) {
+                    if (root.liquidGlass) searchBarGlass.endPress()
+                    if (!dragged) {
+                        searchInput.forceActiveFocus()
+                        searchInput.cursorPosition = searchInput.positionAt(
+                            Math.max(0, ev.x - searchInput.anchors.leftMargin),
+                            searchInput.height * 0.5)
+                    }
+                }
+                onCanceled: {
+                    if (root.liquidGlass) searchBarGlass.endPress()
                 }
             }
 
