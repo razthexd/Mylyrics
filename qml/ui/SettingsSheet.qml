@@ -194,9 +194,9 @@ SheetView {
         "about": { title: "About", symbol: "sym-about", tint: "#636369" },
         "developer": { title: "Developer Options", symbol: "sym-developer", tint: "#48484c" }
     })
-    readonly property bool searching: searchInput.text.trim().length > 0
+    readonly property bool searching: searchInput.displayText.trim().length > 0
     readonly property var searchResults: {
-        const words = searchInput.text.trim().toLowerCase().split(/\s+/)
+        const words = searchInput.displayText.trim().toLowerCase().split(/\s+/)
         const found = []
         if (words[0].length === 0)
             return found
@@ -823,17 +823,72 @@ SheetView {
 
     Item {
         width: parent.width
-        implicitHeight: 40 + 20
+        implicitHeight: 44 + 16
 
         Rectangle {
+            id: searchBacking
+            anchors.fill: searchBarBox
+            anchors.margins: -20
+            visible: false
+            color: root.bgColor
+        }
+
+        Item {
+            id: searchBarBox
             x: 18
             width: parent.width - 36
-            height: 40
-            radius: 20
-            color: root.isDark ? "#3d787880" : "#1f787880"
+            height: 44
+
+            readonly property bool hasQuery: searchInput.displayText.length > 0
+
+            transform: [
+                Scale {
+                    origin.x: searchBarBox.width * 0.5
+                    origin.y: searchBarBox.height * 0.5
+                    xScale: root.liquidGlass ? searchBarGlass.hostScaleX : 1.0
+                    yScale: root.liquidGlass ? searchBarGlass.hostScaleY : 1.0
+                },
+                Translate {
+                    x: root.liquidGlass ? searchBarGlass.hostTx : 0
+                    y: root.liquidGlass ? searchBarGlass.hostTy : 0
+                }
+            ]
+
+            SoftShadow {
+                anchors.fill: parent
+                visible: root.liquidGlass
+                offsetY: 4
+                radius: 22
+                blur: 16
+                color: "#26000000"
+            }
+
+            LiquidGlassView {
+                id: searchBarGlass
+                anchors.fill: parent
+                visible: root.liquidGlass
+                backdropSource: searchBacking
+                backdropColor: root.bgColor
+                material: "regular"
+                dark: root.isDark
+                glassAppearance: appSettings.glassAppearance
+                cornerRadius: 22
+                capturePad: 18
+                pressScaleAmount: 0.04
+                pressTranslateAmount: 6.0
+                pressGrowPx: 6.0
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                visible: !root.liquidGlass
+                radius: 22
+                color: root.isDark ? "#3d787880" : "#1f787880"
+                antialiasing: true
+            }
 
             Image {
-                x: 14
+                x: 15
                 anchors.verticalCenter: parent.verticalCenter
                 width: 15
                 height: 15
@@ -861,7 +916,7 @@ SheetView {
                 Text {
                     anchors.fill: parent
                     verticalAlignment: Text.AlignVCenter
-                    visible: searchInput.text.length === 0
+                    visible: !searchBarBox.hasQuery
                     text: "Search"
                     color: root.inkColor
                     opacity: 0.5
@@ -870,14 +925,15 @@ SheetView {
             }
 
             Rectangle {
-                visible: searchInput.text.length > 0
+                visible: searchBarBox.hasQuery
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.right: parent.right
-                anchors.rightMargin: 11
-                width: 18
-                height: 18
-                radius: 9
-                color: Qt.alpha(root.inkColor, clearMouse.pressed ? 0.6 : 0.4)
+                anchors.rightMargin: 12
+                width: 20
+                height: 20
+                radius: 10
+                z: 5
+                color: Qt.alpha(root.inkColor, clearMouse.pressed ? 0.6 : 0.35)
                 Image {
                     anchors.centerIn: parent
                     width: 8
@@ -890,9 +946,12 @@ SheetView {
                 MouseArea {
                     id: clearMouse
                     anchors.fill: parent
-                    anchors.margins: -8
+                    anchors.margins: -10
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: searchInput.text = ""
+                    onClicked: {
+                        Qt.inputMethod.reset()
+                        searchInput.text = ""
+                    }
                 }
             }
         }
@@ -1196,16 +1255,24 @@ SheetView {
                             color: root.groupBgColor
                         }
 
+                        PointHandler {
+                            id: previewTouch
+                            onActiveChanged: root.subScrollLocked = active || previewFeed.dragging
+                        }
+
                         Flickable {
                             id: previewFeed
                             anchors.fill: parent
                             clip: true
+                            pressDelay: 0
                             boundsBehavior: Flickable.DragAndOvershootBounds
                             flickableDirection: Flickable.VerticalFlick
                             contentWidth: width
                             contentHeight: previewFeedCol.implicitHeight
                             readonly property real initialScrollY: 0
                             contentY: initialScrollY
+                            onDraggingChanged: root.subScrollLocked = previewTouch.active || dragging
+                            onVisibleChanged: if (!visible) root.subScrollLocked = false
 
                             Column {
                                 id: previewFeedCol
